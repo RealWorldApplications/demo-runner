@@ -9,14 +9,14 @@
 
 ## 1. Presenter Pre-Flight Checklist
 
-1. **Clone / open the repo on the `main` (`starter`) branch:**
+1. **Clone / open the repo on the `starter` branch:**
    ```bash
-   git checkout main
+   git checkout starter
    flutter pub get
    flutter run -d chrome
    ```
-2. **Keep `completed` handy** in a second terminal or IDE window in case you want to show the finished experience first (`git checkout completed`) or diff a step.
-3. **Show the end state for 60 seconds first:** Before live-coding on `main`, run `completed` in Chrome so attendees know what they are building—fly through a couple of jellyfish, collect a pearl, press **`D`** to flash Flame's debug hitboxes, and crash to show screen-shake + Game Over overlay. Then switch back to `main` (`git checkout main`) and Hot Restart (`Shift+R`).
+2. **Keep `main` handy** in a second terminal or IDE window in case you want to show the finished experience first (`git checkout main`) or diff a step.
+3. **Show the end state for 60 seconds first:** Before live-coding on `starter`, run `main` in Chrome so attendees know what they are building—fly through a couple of jellyfish, collect a pearl, press **`D`** to flash Flame's debug hitboxes, and crash to show screen-shake + Game Over overlay. Then switch to `starter` (`git checkout starter`) and Hot Restart (`Shift+R`).
 4. **Hot Reload vs. Hot Restart reminder for attendees:**
    - Editing `render(Canvas)` or `update(double dt)` works with **Hot Reload (`r`)**.
    - Editing `onLoad()` (adding new components or hitboxes) requires **Hot Restart (`Shift + R`)** because `onLoad()` runs once when a component mounts.
@@ -458,7 +458,7 @@ Hot Restart (`Shift+R`). Start a dive, then **press `D`** (or click the bug icon
 - Briefly open `lib/game/audio_synth.dart` to show the presenter magic trick: synthesizing 16-bit mono PCM WAV headers + sine sweeps into a `Uint8List` and playing them with `BytesSource(..., mimeType: 'audio/wav')`—zero external `.mp3` or `.wav` files!
 
 ### Live Code — `lib/game/components/bubble_particles.dart`
-Fill in **`TODO (Stage 4)`** for `thrustBurst`, `pearlSparkle`, and `crashExplosion` (already templated with `ParticleSystemComponent` stubs in `main`—see the full implementation in the `completed` branch or paste below):
+Fill in **`TODO (Stage 4)`** for `thrustBurst`, `pearlSparkle`, and `crashExplosion` (already templated with `ParticleSystemComponent` stubs in `starter`—see the full implementation in the `main` branch or paste below):
 
 ```dart
   static ParticleSystemComponent thrustBurst(Vector2 origin) {

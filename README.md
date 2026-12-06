@@ -12,16 +12,16 @@ This repository is structured into two branches so attendees can code along smoo
 
 | Branch | Purpose |
 | :--- | :--- |
-| `main` (alias: `starter`) | **Attendee Starter Project.** Dependencies, procedural audio synth, Mini-Sub sprite generator, and Flutter UI overlays are wired up, with guided `// TODO (Stage X)` markers where we code live together. |
-| `completed` | **Full Working Solution.** Complete game code, particles, audio hooks, and passing widget tests. |
+| `main` | **Completed Working Solution.** Default branch with the full game code, particles, audio hooks, and passing widget tests. |
+| `starter` | **Attendee Starter Project.** Dependencies, procedural audio synth, Mini-Sub sprite generator, and Flutter UI overlays are wired up, with guided `// TODO (Stage X)` markers where we code live together. |
 
 To switch between branches:
 ```bash
 # Code along with the workshop
-git checkout main
+git checkout starter
 
-# Jump to the completed solution at any time
-git checkout completed
+# Return to the completed solution at any time
+git checkout main
 ```
 
 ---
