@@ -44,8 +44,13 @@
 - Walk through `lib/main.dart` briefly to show `GameWidget<OceanRunnerGame>.controlled` and how `FlameGame` mounts inside `Scaffold`.
 - Open `lib/game/components/ocean_background.dart` and look for **`TODO (Stage 0)`**.
 
+### What to Edit in Stage 0
+Only **1 file** changes in Stage 0: **`lib/game/components/ocean_background.dart`**.  
+*(Note: `lib/game/ocean_runner_game.dart` already mounts `OceanBackground()` in `onLoad()` on the `starter` branch—no edits needed there yet!)*
+
 ### Live Code — `lib/game/components/ocean_background.dart`
-Implement scrolling distance in `update(double dt)` and the deep-ocean gradient + sunbeams + parallax ridges in `render(Canvas canvas)`:
+
+**Edit 1: Replace `update(double dt)`** (at `// TODO (Stage 0): Advance _elapsedTime, _scrollDistance, and rising _bubbles.`):
 
 ```dart
   @override
@@ -61,7 +66,11 @@ Implement scrolling distance in `update(double dt)` and the deep-ocean gradient 
       }
     }
   }
+```
 
+**Edit 2: Replace `render(Canvas canvas)`** (replacing the flat `Color(0xFF031B36)` rectangle and `// TODO (Stage 0): Replace flat background...` comment):
+
+```dart
   @override
   void render(Canvas canvas) {
     if (size.x <= 0 || size.y <= 0) return;
@@ -123,8 +132,8 @@ Implement scrolling distance in `update(double dt)` and the deep-ocean gradient 
   }
 ```
 
-### Live Code — `lib/game/ocean_runner_game.dart` (`onLoad`)
-Mount `OceanBackground()` inside `onLoad()`:
+### Walkthrough Only (Already Wired in `starter`) — `lib/game/ocean_runner_game.dart` (`onLoad`)
+Show attendees how `OceanRunnerGame.onLoad()` mounts `OceanBackground()` and `MiniSubPlayer()`:
 ```dart
   @override
   Future<void> onLoad() async {
@@ -137,7 +146,7 @@ Mount `OceanBackground()` inside `onLoad()`:
 ```
 
 ### Checkpoint 0 Verification
-Run **Hot Restart (`Shift+R`)**. Chrome shows the animated Gulf Stream gradient, swaying sunbeams, scrolling seabed silhouettes, rising bubbles, and the **GULF STREAM MINI-SUB** start overlay.
+Run **Hot Reload (`r`)** in the Flutter terminal (or **Hot Restart (`Shift+R`)**). Chrome shows the animated Gulf Stream gradient, swaying sunbeams, scrolling seabed silhouettes, rising bubbles, and the **GULF STREAM MINI-SUB** start overlay.
 
 ---
 
@@ -193,14 +202,7 @@ Fill in **`TODO (Stage 1)`** in `thrust()` and `update(double dt)`:
 ```
 
 ### Live Code — `lib/game/ocean_runner_game.dart` (Input Callbacks)
-Fill in **`TODO (Stage 1)`** in `onTapDown`, `onKeyEvent`, and `triggerPlayerThrust`:
-
-```dart
-  void triggerPlayerThrust() {
-    if (state != GameState.playing) return;
-    player.thrust();
-  }
-```
+`triggerPlayerThrust()` is already wired on `starter` (`player.thrust();`). Fill in **`TODO (Stage 1)`** inside `onTapDown` and `onKeyEvent`:
 
 ```dart
   @override
@@ -458,9 +460,12 @@ Hot Restart (`Shift+R`). Start a dive, then **press `D`** (or click the bug icon
 - Briefly open `lib/game/audio_synth.dart` to show the presenter magic trick: synthesizing 16-bit mono PCM WAV headers + sine sweeps into a `Uint8List` and playing them with `BytesSource(..., mimeType: 'audio/wav')`—zero external `.mp3` or `.wav` files!
 
 ### Live Code — `lib/game/components/bubble_particles.dart`
-Fill in **`TODO (Stage 4)`** for `thrustBurst`, `pearlSparkle`, and `crashExplosion` (already templated with `ParticleSystemComponent` stubs in `starter`—see the full implementation in the `main` branch or paste below):
+Replace the `BubbleParticles` body with `static final Random _rng = Random();` and all 3 particle factories (`thrustBurst`, `pearlSparkle`, `crashExplosion`):
 
 ```dart
+class BubbleParticles {
+  static final Random _rng = Random();
+
   static ParticleSystemComponent thrustBurst(Vector2 origin) {
     return ParticleSystemComponent(
       particle: Particle.generate(
@@ -495,6 +500,73 @@ Fill in **`TODO (Stage 4)`** for `thrustBurst`, `pearlSparkle`, and `crashExplos
       ),
     );
   }
+
+  static ParticleSystemComponent pearlSparkle(Vector2 origin) {
+    return ParticleSystemComponent(
+      particle: Particle.generate(
+        count: 18,
+        lifespan: 0.55,
+        generator: (index) {
+          final angle = (index / 18) * pi * 2 + _rng.nextDouble() * 0.3;
+          final magnitude = 60 + _rng.nextDouble() * 110;
+          final speed = Vector2(cos(angle) * magnitude, sin(angle) * magnitude);
+          final isGold = index.isEven;
+          return AcceleratedParticle(
+            position: origin.clone(),
+            speed: speed,
+            acceleration: -speed * 0.9,
+            child: ComputedParticle(
+              renderer: (canvas, particle) {
+                final alpha = (1.0 - particle.progress).clamp(0.0, 1.0);
+                final color = isGold
+                    ? Color.fromRGBO(255, 209, 102, alpha)
+                    : Color.fromRGBO(144, 224, 239, alpha);
+                canvas.drawCircle(
+                  Offset.zero,
+                  3.5 * (1.0 - particle.progress * 0.6),
+                  Paint()..color = color,
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static ParticleSystemComponent crashExplosion(Vector2 origin) {
+    return ParticleSystemComponent(
+      particle: Particle.generate(
+        count: 28,
+        lifespan: 0.7,
+        generator: (index) {
+          final angle = _rng.nextDouble() * pi * 2;
+          final magnitude = 70 + _rng.nextDouble() * 190;
+          final speed = Vector2(cos(angle) * magnitude, sin(angle) * magnitude);
+          final radius = 2.8 + _rng.nextDouble() * 4.5;
+          return AcceleratedParticle(
+            position: origin.clone(),
+            speed: speed,
+            acceleration: Vector2(0, 140),
+            child: ComputedParticle(
+              renderer: (canvas, particle) {
+                final alpha = (1.0 - particle.progress).clamp(0.0, 1.0);
+                final color = index % 3 == 0
+                    ? Color.fromRGBO(255, 107, 107, alpha)
+                    : Color.fromRGBO(255, 230, 109, alpha);
+                canvas.drawCircle(
+                  Offset.zero,
+                  radius * (1.0 - particle.progress * 0.5),
+                  Paint()..color = color,
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
 ```
 
 ### Live Code — `lib/game/ocean_runner_game.dart` (Particles, Screen Shake & Sound)
@@ -538,7 +610,14 @@ Update `triggerPlayerThrust`, `handlePearlCollected`, `handlePlayerCrash`, and `
   }
 ```
 
-And in `render(Canvas canvas)`:
+At the top of `update(double dt)` (right after `super.update(dt);`, at `// TODO (Stage 4): Decrement _shakeTime toward 0.0.`):
+```dart
+    if (_shakeTime > 0) {
+      _shakeTime = max(0.0, _shakeTime - dt);
+    }
+```
+
+And override `render(Canvas canvas)`:
 ```dart
   @override
   void render(Canvas canvas) {
