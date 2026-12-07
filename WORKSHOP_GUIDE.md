@@ -25,18 +25,34 @@
 
 ## 2. Live-Coding Run of Show (60 Minutes)
 
-| Time | Stage | Meetup Agenda Topic | File(s) Edited |
+| Time | Stage | Meetup Agenda Topic | File(s) Edited / Shown |
 | :--- | :--- | :--- | :--- |
-| **0:00 – 0:08** | **Stage 0** | The Flame Game Loop & Procedural Canvas | `ocean_background.dart`, `ocean_runner_game.dart` |
-| **0:08 – 0:20** | **Stage 1** | Mini-Sub Sprite Animation & Single-Touch Controls | `minisub_player.dart`, `ocean_runner_game.dart` |
-| **0:20 – 0:32** | **Stage 2** | Component-Based Architecture (Obstacles & Pearls) | `obstacle_component.dart`, `pearl_collectible.dart`, `ocean_runner_game.dart` |
-| **0:32 – 0:42** | **Stage 3** | Collision Detection & Flutter Overlays | `minisub_player.dart`, `obstacle_component.dart`, `pearl_collectible.dart`, `ocean_runner_game.dart` |
-| **0:42 – 0:52** | **Stage 4** | Dynamic Visuals (Particles) & Zero-Asset Audio | `bubble_particles.dart`, `ocean_runner_game.dart` |
-| **0:52 – 1:00** | **Stage 5** | Web Optimization, Viewports & Deployment | Walkthrough & Q&A |
+| **0:00 – 0:11** | **Kickoff** | Intro, Code of Conduct, Repo Setup, Live Demo (`main`), Starter Tour & Architecture | `README.md`, IDE Tree, `lib/main.dart` |
+| **0:11 – 0:16** | **Stage 0** | The Flame Game Loop & Procedural Canvas | `ocean_background.dart` |
+| **0:16 – 0:26** | **Stage 1** | Mini-Sub Flipbook Animation & Single-Touch Controls | `minisub_player.dart`, `ocean_runner_game.dart` |
+| **0:26 – 0:36** | **Stage 2** | Component-Based Architecture (Obstacles & Pearls) | `obstacle_component.dart`, `pearl_collectible.dart`, `ocean_runner_game.dart` |
+| **0:36 – 0:44** | **Stage 3** | Collision Detection, Live Hitboxes (`D`) & Flutter Overlays | `minisub_player.dart`, `obstacle_component.dart`, `pearl_collectible.dart`, `lib/main.dart` |
+| **0:44 – 0:52** | **Stage 4** | Dynamic Visuals (Particles, Shake) & Zero-Asset Audio | `bubble_particles.dart`, `ocean_runner_game.dart`, `audio_synth.dart` |
+| **0:52 – 1:00** | **Stage 5** | Web Optimization, Weekend Challenges & Q&A | Walkthrough & Q&A |
 
 ---
 
-## Stage 0 (0:00 – 0:08): The Flame Game Loop & Procedural Ocean Canvas
+## Pre-Stage 0 (`0:07 – 0:11`): Starter Code Tour & Architecture
+
+Before editing any code, walk top-to-bottom through the `starter` branch in your IDE:
+- `pubspec.yaml` — Only `flame` and `audioplayers` (zero external `assets:`!).
+- `WORKSHOP_GUIDE.md` — Every live-coding snippet in order.
+- `lib/main.dart` — Pure Flutter: mounts `GameWidget<OceanRunnerGame>.controlled` with `overlayBuilderMap` (`MenuOverlay`, `HudOverlay`, `GameOverOverlay`) and a shared `FocusNode`.
+- `lib/game/ocean_runner_game.dart` — The coordinator: `FlameGame` loop (`onLoad`, `update`, `render`), state, scroll speed, and wave spawner.
+- `lib/game/audio_synth.dart` — Pre-built in-memory 16-bit PCM WAV synthesizer.
+- `lib/game/components/` — One file per game actor (`ocean_background.dart`, `minisub_player.dart`, `obstacle_component.dart`, `pearl_collectible.dart`, `bubble_particles.dart`).
+- `test/widget_test.dart` — Smoke tests for `GameWidget` and `OceanAudio`.
+
+> **Audience Check-In:** Have attendees search `TODO (Stage` (`Cmd+Shift+F` / `Ctrl+Shift+F`) to see the exact workshop checkpoints.
+
+---
+
+## Stage 0 (0:11 – 0:16): The Flame Game Loop & Procedural Ocean Canvas
 
 ### What to Say to the Audience
 - *"Flutter already uses Skia/Impeller to paint 60–120 FPS widgets onto a Canvas. Flame simply gives us a dedicated game loop (`update(dt)` + `render(canvas)`) wrapped inside a normal Flutter widget: `GameWidget`."*
@@ -150,13 +166,18 @@ Run **Hot Reload (`r`)** in the Flutter terminal (or **Hot Restart (`Shift+R`)**
 
 ---
 
-## Stage 1 (0:08 – 0:20): Mini-Sub Player, Procedural Sprite Animation & Touch Physics
+## Stage 1 (0:16 – 0:26): Mini-Sub Player, Flipbook Animation & Touch Physics
 
 ### What to Say to the Audience
-- *"Usually 2D tutorials stall while everyone downloads sprite sheets and edits `pubspec.yaml` asset paths. Here, `MiniSubSprites.createAnimation()` uses Flutter's `ui.PictureRecorder` to paint 4 propeller frames onto an offscreen canvas at startup and wraps them into a real Flame `SpriteAnimation`."*
+- **The 4-Page Flipbook Analogy (`MiniSubSprites.createAnimation()`):**
+  - *"Think of a sprite animation like a tiny flipbook—you draw a few slightly different pictures and flip through them fast. Normally you'd load a PNG sprite sheet from Figma or Aseprite. Tonight, so nobody has to download image files, we build that 4-page flipbook right in Dart at startup:"*
+    1. `ui.PictureRecorder` + `Canvas` gives us an invisible sketchpad in memory, and we draw the yellow sub 4 times—changing just the propeller blade spread on each frame.
+    2. `picture.toImage(96, 56)` snaps a frozen texture of each drawing so Flame doesn't redraw those shapes 60 times a second—it's now a real `Sprite`.
+    3. `SpriteAnimation.spriteList(frames, stepTime: 0.08)` tells Flame to flip to the next frame every 80 ms.
+    4. Later, you can swap this one method for a PNG sprite sheet without touching a single line of physics or collision code.
 - Explain single-touch runner physics:
   - Constant downward gravity (`velocityY += gravity * dt`).
-  - Tap / Space applies an upward impulse (`velocityY = thrustImpulse`).
+  - Tap / Space applies an upward impulse (`velocityY = thrustImpulse`, `-320.0` since `y = 0` is the top edge).
   - Pitch rotation (`angle`) maps vertical velocity so the sub noses up when climbing and pitches down when diving.
 
 ### Live Code — `lib/game/components/minisub_player.dart`
@@ -247,11 +268,11 @@ Fill in **`TODO (Stage 1)`** in `thrust()` and `update(double dt)`:
 ```
 
 ### Checkpoint 1 Verification
-Hot Restart (`Shift+R`), click **DIVE IN**, and tap/click or press `Space`. The animated yellow Mini-Sub tilts up on thrust and sinks smoothly under gravity!
+Hot Reload (`r`), click **DIVE IN**, and tap/click or press `Space`. The animated yellow Mini-Sub tilts up on thrust and sinks smoothly under gravity!
 
 ---
 
-## Stage 2 (0:20 – 0:32): Component-Based Architecture — Obstacles & Pearls
+## Stage 2 (0:26 – 0:36): Component-Based Architecture — Obstacles & Pearls
 
 ### What to Say to the Audience
 - *"Flame uses a Component Tree just like Flutter's Widget Tree. Every jellyfish, coral spire, and pearl is a self-contained `PositionComponent` responsible for updating its own position, drawing itself, and cleaning itself up with `removeFromParent()` once it leaves the screen."*
@@ -376,15 +397,17 @@ Hot Reload (`r`), click **DIVE IN**. Bioluminescent jellyfish, coral spires, and
 
 ---
 
-## Stage 3 (0:32 – 0:42): Collision Detection & Flutter Overlays
+## Stage 3 (0:36 – 0:44): Collision Detection & Flutter Overlays
 
 ### What to Say to the Audience
 - *"Notice the sub passes right through obstacles right now—let's turn on Flame's collision system!"*
 - Explain **3 key Flame collision patterns**:
   1. Mix `HasCollisionDetection` onto `OceanRunnerGame`.
-  2. Attach a forgiving `CircleHitbox` to `MiniSubPlayer` (smaller than the visual hull feels *fairer* to players!) and `CollisionType.passive` hitboxes to obstacles/pearls so obstacles don't waste CPU colliding with each other.
+  2. Attach a forgiving `CircleHitbox` to `MiniSubPlayer` (smaller than the `88×52` hull feels *fairer* to players!) and `CollisionType.passive` hitboxes to obstacles/pearls so obstacles don't waste CPU colliding with each other.
   3. Mix `CollisionCallbacks` onto `MiniSubPlayer` and react in `onCollisionStart`.
-- Show how Flutter's `overlayBuilderMap` + `ValueNotifier<int>` keeps the UI declarative without calling `setState` at 60 FPS!
+- **Bridging Flame State & Flutter Overlays (`lib/main.dart`):**
+  - Never call `setState()` every frame inside `update(dt)`—use `ValueNotifier<int>` + `ValueListenableBuilder` so only the tiny `_HudPill` widgets rebuild when score/pearls change.
+  - Show how `GameWidget.overlayBuilderMap` toggles `MenuOverlay`, `HudOverlay`, and `GameOverOverlay`, and how a shared `FocusNode` (`_gameFocusNode.requestFocus()`) returns keyboard focus to Flame right after clicking **DIVE IN**!
 
 ### Live Code — Hitboxes (`minisub_player.dart`, `obstacle_component.dart`, `pearl_collectible.dart`)
 1. In `MiniSubPlayer.onLoad()` (`lib/game/components/minisub_player.dart`):
@@ -452,7 +475,7 @@ Hot Restart (`Shift+R`). Start a dive, then **press `D`** (or click the bug icon
 
 ---
 
-## Stage 4 (0:42 – 0:52): Dynamic Visuals (Particles) & Zero-Asset Audio
+## Stage 4 (0:44 – 0:52): Dynamic Visuals (Particles) & Zero-Asset Audio
 
 ### What to Say to the Audience
 - *"Right now the game works, but it doesn't feel alive yet. Game feel—often called 'juice'—comes from immediate visual and audio feedback."*
@@ -643,7 +666,7 @@ Hot Reload (`r`), dive in, and test:
 
 ---
 
-## Stage 5 (0:52 – 1:00): Web Optimization & Production Deployment
+## Stage 5 (0:52 – 1:00): Web Optimization, Challenges & Q&A
 
 Walk through these 5 web performance takeaways with your audience:
 
@@ -656,8 +679,11 @@ Walk through these 5 web performance takeaways with your audience:
 4. **Responsive Web & Tablet Viewports**  
    - Our game adapts fluidly to `game.size` across mobile, tablet, and widescreen desktop browsers using percentage anchors (`size.x * 0.22`) and `SafeArea` Flutter overlays.
    - Tip for pixel-art or fixed-aspect games: Flame also provides `CameraComponent.withFixedResolution(width: 960, height: 540)` when you want locked virtual coordinates inside a `World`.
-5. **Deploying Smoothly to the Web**
+5. **Testing & Deploying Smoothly to the Web**
    ```bash
+   # Verify GameWidget overlays & OceanAudio WAV synthesis before shipping
+   flutter test
+
    # Build with WebAssembly (WASM) for fast startup & 60+ FPS compute
    flutter build web --wasm
 
@@ -665,6 +691,14 @@ Walk through these 5 web performance takeaways with your audience:
    flutter build web --release
    ```
    Host the resulting `build/web` directory statically on **Firebase Hosting**, **Cloudflare Pages**, or **GitHub Pages**.
+
+### 4 Weekend Challenges for Attendees
+- **Bubble Shield Power-Up:** Spawn an invulnerability ring that absorbs one jellyfish hit.
+- **Persistent High Score:** Save best depth score locally using `shared_preferences` on Web.
+- **Custom Sprite Sheets:** Swap `MiniSubSprites` for an Aseprite PNG via `images.load()`.
+- **Ambient Sonar & Music:** Layer a gentle procedural underwater chord loop in `OceanAudio` with mute toggle.
+
+**Further Reading:** `docs.flame-engine.org`  •  `flutter.dev/games`
 
 ---
 
