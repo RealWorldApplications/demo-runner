@@ -710,3 +710,33 @@ Walk through these 5 web performance takeaways with your audience:
   `lib/main.dart` passes a shared `FocusNode` (`_gameFocusNode`) into `GameWidget` and calls `_gameFocusNode.requestFocus()` whenever an overlay button is clicked so keyboard controls stay locked onto Flame.
 - **Hot Reload didn't add my new hitbox?**  
   `onLoad()` only executes when a component mounts. Use **Hot Restart (`Shift+R`)** in the Flutter terminal after modifying `onLoad()`.
+- **How do I switch `MiniSubPlayer` from procedural Canvas drawing to a sprite sheet?**  
+  `MiniSubPlayer` already extends `SpriteAnimationComponent` with `HasGameReference<OceanRunnerGame>`, so you only need three changes:
+  1. **Add the image and register assets in `pubspec.yaml`:** Place your PNG in `assets/images/minisub_sheet.png` (Flame automatically prefixes image loads with `assets/images/`) and add:
+     ```yaml
+     flutter:
+       uses-material-design: true
+       assets:
+         - assets/images/
+     ```
+  2. **Replace `MiniSubSprites.createAnimation()` in `lib/game/components/minisub_player.dart` (`onLoad`):**
+     - *Single animation (simplest):*
+       ```dart
+       animation = await game.loadSpriteAnimation(
+         'minisub_sheet.png',
+         SpriteAnimationData.sequenced(
+           amount: 4,                    // total frames
+           stepTime: 0.08,               // seconds per frame
+           textureSize: Vector2(96, 56), // width x height of one frame
+           // amountPerRow: 4,           // only needed for multi-row grids
+         ),
+       );
+       ```
+     - *Multi-row sheet (e.g., idle/thrust/crash) using `package:flame/sprite.dart`:*
+       ```dart
+       final image = await game.images.load('minisub_sheet.png');
+       final sheet = SpriteSheet(image: image, srcSize: Vector2(96, 56));
+       animation = sheet.createAnimation(row: 0, stepTime: 0.08, from: 0, to: 4);
+       ```
+       *(For multiple switchable states, change `SpriteAnimationComponent` to `SpriteAnimationGroupComponent<SubState>` and assign each row to `animations`.)*
+  3. **Clean up & match sizing:** Delete the `MiniSubSprites` class (and unused `dart:ui` / `flutter/material.dart` imports), adjust `size: Vector2(88, 52)` and the Stage 3 `CircleHitbox` if your frame aspect ratio differs, and set `paint.filterQuality = FilterQuality.none;` in `onLoad()` if using pixel art.
