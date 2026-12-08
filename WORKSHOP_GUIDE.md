@@ -275,11 +275,27 @@ Hot Reload (`r`), click **DIVE IN**, and tap/click or press `Space`. The animate
 ## Stage 2 (0:26 – 0:36): Component-Based Architecture — Obstacles & Pearls
 
 ### What to Say to the Audience
-- *"Flame uses a Component Tree just like Flutter's Widget Tree. Every jellyfish, coral spire, and pearl is a self-contained `PositionComponent` responsible for updating its own position, drawing itself, and cleaning itself up with `removeFromParent()` once it leaves the screen."*
-- Point out progressive difficulty: `currentScrollSpeed` ramps gently with `elapsedRunTime`, while `_spawnTimer` shrinks the spawn interval.
+- *"Right now our sub dives and thrusts smoothly, and the ocean background scrolls behind us—but the Gulf Stream is completely empty! In Stage 2, we're going to populate the ocean with bioluminescent jellyfish, jagged coral spires, and bonus pearls, and wire up a wave spawner to keep them coming."*
+- *"If you're coming from Flutter, Flame's **Component Tree** will feel right at home—it works just like Flutter's **Widget Tree**. Instead of stuffing giant arrays of obstacles and pearls into `OceanRunnerGame.update()` and looping through them manually, every obstacle and pearl is its own self-contained `PositionComponent`."*
+- *"Once our game drops a component into the tree with `add(...)`, that component takes full ownership of its lifecycle: it moves itself left every frame, animates its own bobbing motion, checks when the player has safely cleared it, and cleans itself up with `removeFromParent()` once it drifts off-screen."*
+- *"One quick heads-up before we code: at the end of Stage 2, our mini-sub will still fly straight through jellyfish and pearls without crashing or collecting them. That's completely on purpose! We're separating **movement, spawning, and cleanup** (Stage 2) from **collision hitboxes** (Stage 3) so we can verify the pacing and difficulty curve first."*
+
+### What We're Editing in Stage 2
+We'll touch **3 files** in order—first teaching each component how to move on its own, then teaching the game when and where to spawn them:
+1. `lib/game/components/obstacle_component.dart` — scroll left, bob jellyfish, award pass points, and self-destruct off-screen.
+2. `lib/game/components/pearl_collectible.dart` — scroll left with a gentle floating bob and clean up off-screen.
+3. `lib/game/ocean_runner_game.dart` — ramp speed and spawn rate over time in `update(dt)` and build fair, varied waves in `_spawnWave()`.
 
 ### Live Code — `lib/game/components/obstacle_component.dart`
-Fill in **`TODO (Stage 2)`** in `update(double dt)`:
+
+**Walkthrough as you edit `update(double dt)` (replacing `TODO (Stage 2)`):**
+- **Freeze when paused or crashed:** We start with `if (game.state != GameState.playing) return;`. That way, the moment you hit a hazard on Game Over, every obstacle freezes right where it is so you can see what you ran into instead of everything sliding off-screen behind the overlay.
+- **Drive the animation clock (`_phase`):** If you peek down at `_renderJellyfish`, it already uses `sin(_phase + i * 0.9)` to wave its four tentacles—and `onLoad()` seeds `_phase` from `position.x` so neighboring jellyfish don't pulse in robotic lockstep. Incrementing `_phase += dt * 3.0` brings both the tentacles and the bobbing motion to life.
+- **Scroll at the game's live speed:** Thanks to `HasGameReference<OceanRunnerGame>`, the obstacle just reads `game.currentScrollSpeed` and moves left by `currentScrollSpeed * dt`. As the run goes on and the game speeds up, every obstacle automatically speeds up with it.
+- **Bob jellyfish, keep coral anchored:** Coral spires stay planted on the ceiling (`fromTop: true`) or seafloor (`fromTop: false`), while jellyfish drift up and down ±26 px around their starting `_baseY`. We clamp `position.y` between `36.0` and `game.size.y - size.y - 36.0` so a jellyfish never bobs out of sight on a shorter browser window.
+- **Award +1 point exactly once:** As soon as the obstacle's trailing edge (`position.x + size.x`) slips past the sub (`game.player.position.x`), we flip `_passed = true` and call `game.incrementObstacleScore()`. That `_passed` flag is important—without it, you'd score +1 on *every single frame* after passing one obstacle!
+- **Clean up after yourself:** Once the obstacle clears the left edge (`position.x < -size.x - 40`), it calls `removeFromParent()` to pull itself out of the component tree. No leaked components, no creeping memory usage.
+
 ```dart
   @override
   void update(double dt) {
@@ -306,7 +322,13 @@ Fill in **`TODO (Stage 2)`** in `update(double dt)`:
 ```
 
 ### Live Code — `lib/game/components/pearl_collectible.dart`
-Fill in **`TODO (Stage 2)`** in `update(double dt)`:
+
+**Walkthrough as you edit `update(double dt)` (replacing `TODO (Stage 2)`):**
+- Notice how clean and familiar this is! Just like `ObstacleComponent`, a pearl is its own `PositionComponent` with `HasGameReference<OceanRunnerGame>`.
+- We advance `_phase` a bit faster (`dt * 4.0`) than the jellyfish. That single value drives *two* visual details: the subtle ±12 px vertical bob around `_baseY`, and the golden halo pulse already coded inside `render(Canvas)`.
+- It scrolls left at the exact same `game.currentScrollSpeed * dt` so pearls stay aligned with the obstacles they spawned beside, and calls `removeFromParent()` once it exits past `x < -50`.
+- *(Fun detail to point out to attendees: `PearlCollectible` already has a `collect()` method ready to award +5 points and remove itself—we'll hook that up to the player's hitbox in Stage 3.)*
+
 ```dart
   @override
   void update(double dt) {
@@ -324,7 +346,19 @@ Fill in **`TODO (Stage 2)`** in `update(double dt)`:
 ```
 
 ### Live Code — `lib/game/ocean_runner_game.dart` (Wave Spawner)
-Fill in **`TODO (Stage 2)`** in `update(double dt)` and `_spawnWave()`:
+
+**Walkthrough as you edit `update(double dt)` and `_spawnWave()` (replacing `TODO (Stage 2)`):**
+- **Part 1 — Pacing & progressive difficulty in `update(double dt)`:**
+  - While `state == GameState.playing`, we tick `elapsedRunTime += dt`. That one timer quietly ramps the whole game: `currentScrollSpeed` starts at `210` px/s and climbs by `10` px/s every second up to a cap of `430` px/s (`+220`).
+  - Meanwhile, `_spawnTimer` counts down toward zero (notice `startGame()` initializes it to `0.6` seconds so the first wave shows up right away instead of leaving an awkward empty stretch).
+  - Each time `_spawnTimer <= 0`, we call `_spawnWave()` and schedule the next wave: `minInterval` tightens gradually from `1.65s` down to a `0.85s` floor so the game stays intense without ever turning into an impossible wall, and adding `_rng.nextDouble() * 0.55` gives the waves a natural, non-robotic rhythm.
+- **Part 2 — Spawning fair, readable waves in `_spawnWave()`:**
+  - We spawn everything at `size.x + 60.0`—just off the right edge of the viewport—so obstacles glide smoothly onto screen instead of popping into existence mid-frame.
+  - A weighted random roll (`roll < 0.52`) picks roughly **52% coral spires** and **48% jellyfish**:
+    - **Coral spires** randomly hang from the top (`fromTop: true`, `y = 0`) or rise from the seafloor (`fromTop: false`, `y = size.y - height`). Crucially, we cap their height at `44%` of `size.y` (`max(90.0, size.y * 0.44)`) so there's always plenty of room to fly past, even if someone resizes their browser window short. About **65% of the time**, we drop a companion pearl out in the open water on the *opposite* side of the spire to reward daring lines.
+    - **Jellyfish** spawn in a safe vertical band (`64` px from the top down to `132` px from the bottom so their bobbing stays onscreen), and **55% of the time** spawn a pearl slightly behind them (`spawnX + 95`) in the opposite half of the screen—above a low jellyfish or below a high one—giving players a fun weave pattern to chase.
+  - **Tiny pro tip (`..debugMode = debugModeNotifier.value`):** Notice that cascade operator on every newly created obstacle and pearl! If you've already pressed **`D`** to show Flame's debug bounds, newly spawned waves automatically inherit `debugMode` instead of spawning without outlines. *(And `startGame()` already clears out old `ObstacleComponent` and `PearlCollectible` children on restart, so every new dive starts with a clean ocean.)*
+
 ```dart
     if (state != GameState.playing) return;
 
@@ -393,7 +427,7 @@ Fill in **`TODO (Stage 2)`** in `update(double dt)` and `_spawnWave()`:
 ```
 
 ### Checkpoint 2 Verification
-Hot Reload (`r`), click **DIVE IN**. Bioluminescent jellyfish, coral spires, and pearls scroll smoothly from right to left, and your **SCORE** ticks up as you pass obstacles!
+Hot Reload (`r`), click **DIVE IN**. Bioluminescent jellyfish, coral spires, and pearls scroll smoothly from right to left, jellyfish bob gently in the current, and your **SCORE** ticks up as each obstacle clears your mini-sub! (You'll still pass harmlessly through hazards and pearls—we'll turn on collisions next in Stage 3.)
 
 ---
 
